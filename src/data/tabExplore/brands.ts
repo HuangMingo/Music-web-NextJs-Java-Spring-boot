@@ -1,0 +1,31 @@
+
+var listBrand = [
+    {
+        image: "./assets/img/tabExplore/brands/brand1.png"
+    },
+    {
+        image: "./assets/img/tabExplore/brands/brand2.png"
+    },
+    {
+        image: "./assets/img/tabExplore/brands/brand3.png"
+    },
+    {
+        image: "./assets/img/tabExplore/brands/brand4.png"
+    },
+    {
+        image: "./assets/img/tabExplore/brands/brand5.png"
+    },
+    {
+        image: "./assets/img/tabExplore/brands/brand6.png"
+    },
+    {
+        image: "./assets/img/tabExplore/brands/brand7.png"
+    },
+    {
+        image: "./assets/img/tabExplore/brands/brand8.png"
+    },
+];
+
+export const BRAND_STORAGE_KEY = 'VIK_BRAND';
+
+

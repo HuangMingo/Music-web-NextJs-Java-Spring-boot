@@ -26,9 +26,9 @@ app.get('/', (req, res) => {
 });
 const PORT = process.env.PORT || 3000;
 
-// Cấu hình chỉ cho phép localhost:5173 (frontend) truy cập API để tránh lỗi CORS khi phát triển. Khi deploy thực tế, cần điều chỉnh lại cho phù hợp.
+// Cho phép frontend Next.js và cổng Vite cũ truy cập API khi phát triển.
 const allowedOrigins = [
-	'http://localhost:5173',
+	'http://localhost:3001',
 	'https://frontend-rmqd.onrender.com',
 ];
 

@@ -2,7 +2,7 @@
   "name": "music-player-react",
   "version": "0.0.0",
   "private": true,
-  "description": "This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.",
+  "description": "Music streaming frontend built with Next.js and an Express backend.",
   "license": "ISC",
   "author": "",
   "type": "module",
@@ -11,10 +11,11 @@
     "start": "npm --prefix 02-be start",
     "dev": "pnpm --parallel --filter music-player-react --filter music-player-backend run dev:web",
     "dev:web": "pnpm run dev:frontend",
-    "dev:frontend": "vite",
-    "build": "vite build",
+    "dev:frontend": "next dev -p 3001",
+    "build": "next build",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "next start -p 3001"
   },
   "dependencies": {
     "@floating-ui/react": "^0.27.19",
@@ -25,13 +26,10 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "multer": "^2.1.1",
-    "music-metadata": "^11.12.3",
+    "next": "^16.5.0",
     "pg": "^8.20.0",
     "react": "^19.2.4",
-    "react-dom": "^19.2.4",
-    "react-icons": "^5.7.0",
-    "react-router-dom": "^7.13.1",
-    "tedious": "^19.2.1"
+    "react-dom": "^19.2.4"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
@@ -39,12 +37,10 @@
     "@types/node": "^26.1.1",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
-    "@vitejs/plugin-react": "^6.0.0",
     "eslint": "^9.39.4",
     "eslint-plugin-react-hooks": "^7.0.1",
-    "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.4.0",
     "nodemon": "^3.1.14",
-    "vite": "^8.0.0"
+    "typescript": "^7.0.2"
   }
 }
