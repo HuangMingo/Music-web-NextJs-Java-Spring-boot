@@ -17,6 +17,7 @@ next-env.d.ts
 *.local
 
 .env
+application.properties
 
 # Editor directories and files
 .vscode/*

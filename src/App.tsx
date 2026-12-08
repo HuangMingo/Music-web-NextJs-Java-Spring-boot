@@ -1,260 +1,87 @@
-import { useState, useEffect } from 'react'
-import type { ReactNode } from 'react'
-import './App.css'
-import './assets/css/base.css'
-import './assets/css/grid.css'
-import './assets/css/main.css'
-import './assets/css/responsive.css'
-import './components/Header'
-import { ThemeModal } from './components/ThemeModal'
-import { applyTheme } from './utils/theme'
-import { MusicProvider } from './context/MusicContext'
-import { useAuthContext } from './context/AuthContext'
-import { AlbumSection } from './components/TabPersonal/AlbumSection'
-import { ArtistSection } from './components/TabPersonal/ArtistSection'
-import {
-  AdminDashboardPage,
-  GuestPage,
-  LoginPage,
-  RegisterPage,
-  UserDashboardPage,
-} from './components/Auth/AuthPages'
-import { DreamChart } from './components/Sidebar/DreamChart'
-import { Header } from './components/Header'
-import { initMusicData } from './data/songPlaylists'
-import { GenresPage } from './components/GenresPage'
-import { GenreDetailPage } from './components/GenreDetailPage'
-import { NewMusicPage } from './components/NewMusicPage'
-import { OverviewSection } from './components/TabPersonal/Overview/OverviewSection'
-import { Player } from './components/Player'
-import { PlaylistSection } from './components/TabPersonal/PlaylistSection'
-import { Navigate, Route, Routes, useLocation } from './router'
-import { AuthProvider } from './context/AuthContext'
-import { Sidebar } from './components/Sidebar/Sidebar'
-import { SongSection } from './components/TabPersonal/SongSection'
-import { TabExplorer } from './components/TabExplorer/TabExplorer'
-import { RecentSong } from './components/TabFollowing/RecentSong'
-import { TabPersonal } from './components/TabPersonal/TabPersonal'
-import { TabRadio } from './components/TabRadio/TabRadio'
-import { SearchResults } from './components/Search/SearchResults'
-import { UploadSection } from './components/TabPersonal/UploadSection'
-import { Radio } from './components/TabExplorer/Radio'
-import { PlaylistDetail } from './components/PlaylistDetail/PlaylistDetail'
-import { ArtistDetail } from './components/ArtistsDetail/ArtistsDetail'
+import { createContext, useContext, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import './App.css';
+import { ThemeModal } from './components/ThemeModal';
+import { applyTheme } from './utils/theme';
+import { MusicProvider } from './context/MusicContext';
+import { AuthProvider, useAuthContext } from './context/AuthContext';
+import { Header } from './components/Header';
+import { initMusicData } from './data/songPlaylists';
+import { Player } from './components/Player';
+import { useLocation } from './router';
+import { Sidebar } from './components/Sidebar/Sidebar';
+import { TabRadio } from './components/TabRadio/TabRadio';
 
 type Theme = { backgroundImage?: string; playerImage?: string; [key: string]: unknown };
 type CurrentUser = { id?: number } | null;
 
-function GuestOnlyRoute({ children }: { children: ReactNode }) {
-  const { isAuthenticated, isAdmin } = useAuthContext();
-  if (isAuthenticated) {
-    // Người đã đăng nhập không cần quay lại trang login/register.
-    return <Navigate to={'/'} />;
-  }
+const PersonalPlaylistsContext = createContext<{ playlists: unknown[]; onPlaylistsChanged: () => void }>({ playlists: [], onPlaylistsChanged: () => {} });
+export function usePersonalPlaylists() { return useContext(PersonalPlaylistsContext); }
 
-  return children;
-}
-
-function ProtectedRoute({ children }: { children: ReactNode }) {
-  const { isAuthenticated } = useAuthContext();
-
-  if (!isAuthenticated) {
-    // Trang người dùng chỉ mở khi đã có phiên đăng nhập.
-    return <Navigate to="/login" replace />;
-  }
-
-  return children;
-}
-
-function AdminRoute({ children }: { children: ReactNode }) {
-  const { isAuthenticated, isAdmin } = useAuthContext();
-  if (!isAuthenticated) {
-    // Chưa đăng nhập thì quay về form đăng nhập.
-    return <Navigate to="/login" replace />;
-  }
-
-  if (!isAdmin) {
-    // User thường không được vào trang admin hoặc upload.
-    return <Navigate to="/dashboard" replace />;
-  }
-
-  return children;
-}
-
-function AppContent() {
+function AppContent({ children }: { children: ReactNode }) {
   const location = useLocation();
-  const { isAuthenticated, currentUser: authUser } = useAuthContext();
+  const { currentUser: authUser } = useAuthContext();
   const currentUser = authUser as CurrentUser;
   const [showTheme, setShowTheme] = useState(false);
-  const [currentTheme, setCurrentTheme] = useState<Theme | null>(() => JSON.parse(localStorage.getItem("theme") || 'null'));
+  const [currentTheme, setCurrentTheme] = useState<Theme | null>(() => JSON.parse(localStorage.getItem('theme') || 'null'));
   const [playlists, setPlaylists] = useState<unknown[]>([]);
-  const authEntryPaths = ['/login', '/register'];
-  const isAuthEntryPage = authEntryPaths.includes(location.pathname);
-  const isAdminPage = location.pathname.startsWith('/admin');
+  const pathname = location.pathname;
+  const isAuthEntryPage = pathname === '/login' || pathname === '/register';
+  const isAdminPage = pathname === '/admin' || pathname.startsWith('/admin/');
   const isFullScreenPage = isAuthEntryPage || isAdminPage;
-  const pathSegments = location.pathname.split('/').filter(Boolean);
-  const reservedTopLevelPaths = new Set([
-    'admin',
-    'album',
-    'dashboard',
-    'dream',
-    'genres',
-    'genre',
-    'guest',
-    'login',
-    'new',
-    'personal',
-    'playlist',
-    'recent',
-    'register',
-    'tim-kiem',
-  ]);
-  const isArtistDetailPage =
-    location.pathname.startsWith('/artist/') ||
-    (pathSegments.length === 1 && !reservedTopLevelPaths.has(pathSegments[0]));
-  //Tải dữ liệu playlist và cập nhât khi có sự thay đổi 
+  const isStandalonePage = isFullScreenPage || pathname === '/dashboard';
+  const pathSegments = pathname.split('/').filter(Boolean);
+  const reservedTopLevelPaths = new Set(['admin', 'album', 'dashboard', 'dream', 'genres', 'genre', 'guest', 'login', 'new', 'personal', 'playlist', 'recent', 'register', 'tim-kiem']);
+  const isArtistDetailPage = pathname.startsWith('/artist/') || (pathSegments.length === 1 && !reservedTopLevelPaths.has(pathSegments[0]));
+
   async function loadPlaylists() {
     if (!currentUser?.id) {
       setPlaylists([]);
       return;
     }
-
     const data = await initMusicData(currentUser.id);
     setPlaylists(Array.isArray(data) ? data : []);
   }
-  //Load playlists khi người dùng đăng nhập
-  useEffect(() => {
-    loadPlaylists();
-  }, [currentUser?.id]);
-  //Các trang độc lập
-  const standalonePaths = ['/login', '/register', '/dashboard'];
-  const isStandalonePage = standalonePaths.includes(location.pathname) || isAdminPage;
-  // -----------Set background for header when scroll-----------
+
+  useEffect(() => { loadPlaylists(); }, [currentUser?.id]);
+
   useEffect(() => {
     const appContainers = Array.from(document.querySelectorAll<HTMLElement>('.app__container'));
-    const header = document.querySelector<HTMLElement>(".header");
+    const header = document.querySelector<HTMLElement>('.header');
+    if (!header) return;
+    appContainers.forEach((container) => {
+      container.onscroll = () => {
+        const scrolled = container.scrollTop > 5;
+        header.style.backgroundColor = scrolled ? 'var(--layout-bg)' : 'transparent';
+        header.style.boxShadow = scrolled ? '0 1px 1px rgba(0, 0, 0, 0.08)' : 'none';
+      };
+    });
+    return () => { appContainers.forEach((container) => { container.onscroll = null; }); };
+  }, [pathname]);
 
-    if (!header) {
-      return;
-    }
-
-    appContainers.forEach(appContainer => {
-      appContainer.onscroll = function () {
-        const scrollTop = appContainer.scrollTop;
-        if (scrollTop > 5) {
-          Object.assign(header.style, {
-            backgroundColor: 'var(--layout-bg)',
-            boxShadow: '0 1px 1px rgba(0, 0, 0, 0.08)',
-          })
-        } else {
-          Object.assign(header.style, {
-            backgroundColor: 'transparent',
-            boxShadow: 'none',
-          })
-        }
-      }
-    })
-
-    return () => {
-      appContainers.forEach((appContainer) => {
-        appContainer.onscroll = null;
-      });
-    };
-  }, [location.pathname])
-
-  //Lay du lieu cu
-  useEffect(() => {
-    if (currentTheme) {
-      applyTheme(currentTheme);
-    }
-  }, [currentTheme]);
+  useEffect(() => { if (currentTheme) applyTheme(currentTheme); }, [currentTheme]);
 
   function handleApplyTheme(theme: Theme) {
     setCurrentTheme(theme);
-    localStorage.setItem("theme", JSON.stringify(theme));
+    localStorage.setItem('theme', JSON.stringify(theme));
   }
 
-  const appBackgroundImage = currentTheme?.backgroundImage
-    ? `url(${currentTheme.backgroundImage})`
-    : "none";
-  const playerStyle = currentTheme?.playerImage
-    ? { background: `url(${currentTheme.playerImage})` }
-    : undefined;
-
+  const playerStyle = currentTheme?.playerImage ? { background: `url(${currentTheme.playerImage})` } : undefined;
   return (
     <MusicProvider>
-      <>
-        <div
-          className={`app grid${isFullScreenPage ? ' app--full-screen' : ''}${currentTheme ? ' has__theme-img' : ''}${isArtistDetailPage ? ' app--artist-detail' : ''}`}
-          style={{ backgroundImage: appBackgroundImage }}
-        >
-          {/* Header */}
-          {!isFullScreenPage ? <Header onClose={() => setShowTheme(true)} /> : null}
-
-          {/* Sidebar */}
-          {/* Khi có sự thay đổi về playlist thì load lại danh sách playlist */}
-          {!isStandalonePage ? <Sidebar onPlaylistsChanged={loadPlaylists} /> : null}
-          <Routes>
-            <Route path="/" element={<TabExplorer />} />
-            <Route path="/guest" element={<Navigate to="/personal" replace />} />
-            <Route path="/login" element={<GuestOnlyRoute><LoginPage /></GuestOnlyRoute>} />
-            <Route path="/register" element={<GuestOnlyRoute><RegisterPage /></GuestOnlyRoute>} />
-            <Route path="/dashboard" element={<ProtectedRoute><UserDashboardPage /></ProtectedRoute>} />
-            <Route path="/admin" element={<Navigate to="/admin/songs" replace />} />
-            <Route path="/admin/:tab" element={<AdminRoute><AdminDashboardPage /></AdminRoute>} />
-            <Route path="/admin/:tab/:mode" element={<AdminRoute><AdminDashboardPage /></AdminRoute>} />
-            <Route path="/admin/:tab/:mode/:songId" element={<AdminRoute><AdminDashboardPage /></AdminRoute>} />
-            {/* Tab Cá nhân hiển thị giao diện chào mừng cho khách và giao diện thật cho người đã đăng nhập */}
-            <Route path="/personal" element={isAuthenticated ? <TabPersonal playlists={playlists} onPlaylistsChanged={loadPlaylists} /> : <GuestPage />} >
-              <Route path="" element={<OverviewSection />} />
-              <Route path="overview" element={<OverviewSection />} />
-              <Route path="song" element={<SongSection />} />
-              <Route path="playlist" element={<PlaylistSection />} />
-              <Route path="album" element={<AlbumSection />} />
-              <Route path="artist" element={<ArtistSection />} />
-            </Route>
-            <Route path="/dream" element={<DreamChart />} />
-            <Route path="/recent" element={<RecentSong />} />
-            <Route path="/new" element={<NewMusicPage />} />
-            <Route path="/genres" element={<GenresPage />} />
-            <Route path="/genre/:slug" element={<GenreDetailPage />} />
-            <Route path="/tim-kiem" element={<Navigate to="/tim-kiem/tat-ca" replace />} />
-            <Route path="/tim-kiem/:tab" element={<SearchResults />} />
-            <Route path="/album/:id" element={<PlaylistDetail />} />
-            <Route path="/playlist/:id" element={<PlaylistDetail />} />
-            <Route path="/artist/:slug" element={<ArtistDetail />} />
-            <Route path="/:slug" element={<ArtistDetail />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-
-
-
-        </div >
-
-        {/* Tab radio */}
-        {!isStandalonePage ? <TabRadio /> : null}
-
-        {/* Player */}
-        {!isStandalonePage ? <Player style={playerStyle} /> : null}
-        {/* Theme */}
-        {
-          showTheme && (
-            <ThemeModal
-              onClose={() => setShowTheme(false)}
-              onApplyTheme={handleApplyTheme}
-              currentTheme={currentTheme}
-            />
-          )
-        }
-
-        {/* Toast */}
-        < div id="toast" ></div >
-
-      </>
+      <div className={`app grid${isFullScreenPage ? ' app--full-screen' : ''}${currentTheme ? ' has__theme-img' : ''}${isArtistDetailPage ? ' app--artist-detail' : ''}`}
+        style={{ backgroundImage: currentTheme?.backgroundImage ? `url(${currentTheme.backgroundImage})` : 'none' }}>
+        {!isFullScreenPage && <Header onClose={() => setShowTheme(true)} />}
+        {!isStandalonePage && <Sidebar onPlaylistsChanged={loadPlaylists} />}
+        {pathname.startsWith('/personal') ? <PersonalPlaylistsContext.Provider value={{ playlists, onPlaylistsChanged: loadPlaylists }}>{children}</PersonalPlaylistsContext.Provider> : children}
+      </div>
+      {!isStandalonePage && <><TabRadio /><Player style={playerStyle} /></>}
+      {showTheme && <ThemeModal onClose={() => setShowTheme(false)} onApplyTheme={handleApplyTheme} currentTheme={currentTheme} />}
+      <div id="toast" />
     </MusicProvider>
-  )
+  );
 }
 
-export default function App() {
-  return <AuthProvider><AppContent /></AuthProvider>;
+export default function App({ children }: { children: ReactNode }) {
+  return <AuthProvider><AppContent>{children}</AppContent></AuthProvider>;
 }

@@ -1,7 +1,8 @@
 import { NavLink } from "../../router";
-import { Outlet } from "../../router";
+import { OutletProvider } from "../../router";
+import type { ReactNode } from 'react';
 import { useAuthContext } from "../../context/AuthContext";
-export function Content({selectedPlaylist, setSelectedPlaylist, playlists, onPlaylistsChanged}) {
+export function Content({selectedPlaylist, setSelectedPlaylist, playlists, onPlaylistsChanged, children}: { selectedPlaylist: any; setSelectedPlaylist: any; playlists: any; onPlaylistsChanged: any; children: ReactNode }) {
     const { isAdmin } = useAuthContext();
 
     return (
@@ -40,7 +41,7 @@ export function Content({selectedPlaylist, setSelectedPlaylist, playlists, onPla
                     </div>
                 </div>
                 <div className="content__container">
-                    <Outlet context={{ selectedPlaylist, setSelectedPlaylist, playlists, onPlaylistsChanged }} />
+                    <OutletProvider context={{ selectedPlaylist, setSelectedPlaylist, playlists, onPlaylistsChanged }}>{children}</OutletProvider>
                 </div>
             </div>
         </>

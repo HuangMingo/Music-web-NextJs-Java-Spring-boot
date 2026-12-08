@@ -53,9 +53,9 @@ npm run preview
 
 ## Cấu trúc
 
-- `app/`: layout và trang App Router của Next.js
-- `src/App.tsx`: giao diện chính và các route
-- `src/router.tsx`: kết nối điều hướng Next.js với các component hiện có
+- `app/`: các route App Router, bao gồm trang chính, trang động và layout Cá nhân
+- `src/App.tsx`: giao diện dùng chung, player, sidebar và trạng thái giao diện
+- `src/router.tsx`: các hàm điều hướng Next.js cho component hiện có; không tự khớp route
 - `src/api.ts`: URL backend API
 - `src/components/`: các màn hình và component React
 - `src/context/`: trạng thái xác thực và trình phát nhạc

@@ -1,9 +1,10 @@
 import { Content } from './Content';
 import { User } from './User';
 import { useEffect } from 'react';
+import type { ReactNode } from 'react';
 import { useMusicContext } from '../../context/MusicContext';
 
-export function TabPersonal({ playlists, onPlaylistsChanged }) {
+export function TabPersonal({ playlists, onPlaylistsChanged, children }: { playlists: any; onPlaylistsChanged: any; children: ReactNode }) {
     // Lấy state và hàm cập nhật player từ MusicContext
     const {
         personalSelectedPlaylist,
@@ -24,6 +25,7 @@ export function TabPersonal({ playlists, onPlaylistsChanged }) {
                     setSelectedPlaylist={setPersonalSelectedPlaylist}
                     playlists={playlists}
                     onPlaylistsChanged={onPlaylistsChanged}
+                    children={children}
                 />
             </div>
         </>
