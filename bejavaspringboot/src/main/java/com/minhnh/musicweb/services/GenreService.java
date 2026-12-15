@@ -1,8 +1,9 @@
 package com.minhnh.musicweb.services;
 
-import org.springframework.stereotype.Service;
+import java.util.List;
+import com.minhnh.musicweb.models.Genre;
 
-@Service
-public class GenreService {
-    
+public interface GenreService{
+    public List<Genre> getAllGenres();
+    GenreSongResponse getSongByGenreSlug(String slug);
 }
